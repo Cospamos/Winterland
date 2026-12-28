@@ -6,6 +6,8 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 
@@ -32,6 +34,11 @@ static class Core {
     public static string MyDir { get { return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location); } }
     static string Scene(string dir) { return Path.Combine(dir, "WinterlandScene.exe"); }
     static string App(string dir) { return Path.Combine(dir, "Winterland.exe"); }
+
+    // ---------------------------------------------------------------- пакет из Microsoft Store: своя папка только для чтения, автозапуск и удаление ведёт Windows
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetCurrentPackageFullName(ref int n, StringBuilder s);
+    public static readonly bool Packaged = InPackage();
+    static bool InPackage() { try { int n = 0; return GetCurrentPackageFullName(ref n, null) != 15700; } catch (EntryPointNotFoundException) { return false; } }
 
     // ---------------------------------------------------------------- сцена
     public static bool Running() {
@@ -60,8 +67,16 @@ static class Core {
         get { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(OwnKey)) return k == null || !(k.GetValue("Autorun") is int) || (int)k.GetValue("Autorun") != 0; }
         set { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(OwnKey)) k.SetValue("Autorun", value ? 1 : 0); }
     }
-    public static void SetAutorun(bool on, string dir) {
+    /// <summary>false - автозапуск запретил сам пользователь в настройках Windows, и включить его может только он</summary>
+    public static bool SetAutorun(bool on, string dir) {
+        if (Packaged) return StoreTask.Set(on);
         using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) if (on) k.SetValue("Winterland", "\"" + Scene(dir) + "\""); else k.DeleteValue("Winterland", false);
+        return true;
+    }
+    /// <summary>Первый запуск из Store: установщика там нет, поэтому зиму включает сама программа</summary>
+    public static bool FirstRun() {
+        if (!Packaged) return false;
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(OwnKey)) { if (k.GetValue("Seen") != null) return false; k.SetValue("Seen", 1); return true; }
     }
 
     // ---------------------------------------------------------------- установка
@@ -117,4 +132,16 @@ static class Core {
     }
     public static void OpenApp(string dir) { Process.Start(new ProcessStartInfo(App(dir)) { UseShellExecute = false, WorkingDirectory = dir }); }
     public static void Browse(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception) { } }
+}
+
+// отдельный класс, чтобы вне пакета части WinRT даже не загружались
+static class StoreTask {
+    public static bool Set(bool on) { return System.Threading.Tasks.Task.Run(() => Change(on)).Result; }
+    static T Wait<T>(Windows.Foundation.IAsyncOperation<T> o) { while (o.Status == Windows.Foundation.AsyncStatus.Started) Thread.Sleep(10); return o.GetResults(); }
+    static bool Change(bool on) {
+        var t = Wait(Windows.ApplicationModel.StartupTask.GetAsync("Winterland"));
+        if (!on) { t.Disable(); return true; }
+        var s = t.State; if (s == Windows.ApplicationModel.StartupTaskState.Disabled) s = Wait(t.RequestEnableAsync());
+        return s != Windows.ApplicationModel.StartupTaskState.DisabledByUser && s != Windows.ApplicationModel.StartupTaskState.DisabledByPolicy && s != Windows.ApplicationModel.StartupTaskState.Disabled;
+    }
 }

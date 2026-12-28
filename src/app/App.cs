@@ -15,7 +15,8 @@ static class Program {
     static string L(string ru, string en) { return Core.L(ru, en); }
 
     [STAThread] static int Main(string[] a) {
-        bool un = Array.IndexOf(a, "--uninstall") >= 0;
+        bool un = Array.IndexOf(a, "--uninstall") >= 0 && !Core.Packaged;
+        if (Array.IndexOf(a, "--off") >= 0) { Core.SetAutorun(false, Core.MyDir); return Core.Stop() ? 0 : 1; }      // из меню значка у часов
         if (un && Array.IndexOf(a, "--silent") >= 0) { Core.Uninstall(Core.MyDir); return 0; }
 #if RENDER
         if (a.Length > 1 && a[0] == "--render") { Frame.Shot(un ? Remove() : Control(), a[1]); return 0; }
@@ -63,11 +64,11 @@ static class Program {
             dot.Fill = new SolidColorBrush(on ? Color.FromRgb(110, 235, 140) : Color.FromRgb(140, 160, 176));
         };
         auto.IsChecked = Core.WantAutorun; look();
-        auto.Click += delegate { Core.WantAutorun = auto.IsChecked == true; if (on) Core.SetAutorun(Core.WantAutorun, dir); };
+        auto.Click += delegate { Core.WantAutorun = auto.IsChecked == true; if (!on || Core.SetAutorun(Core.WantAutorun, dir)) return; auto.IsChecked = Core.WantAutorun = false; Frame.Swap(state, L("Разреши автозапуск в настройках Windows", "Allow startup in Windows settings")); Core.Browse("ms-settings:startupapps"); };
         power.Click += async delegate {
             if (busy) return; busy = true; power.IsEnabled = false; bool want = !on; string err = null; Frame.Swap(pt, want ? L("Наметает снег...", "Snow is falling...") : L("Снег тает...", "Snow is melting..."));
             try {
-                if (want) { int r = await Task.Run(() => Core.Start(dir)); if (r != 0) err = L("Сцена не запустилась. Нужна видеокарта с DirectX 11.", "The scene did not start. A DirectX 11 graphics card is required."); else Core.SetAutorun(Core.WantAutorun, dir); }
+                if (want) { int r = await Task.Run(() => Core.Start(dir)); if (r != 0) err = L("Сцена не запустилась. Нужна видеокарта с DirectX 11.", "The scene did not start. A DirectX 11 graphics card is required."); else if (!Core.SetAutorun(Core.WantAutorun, dir) && Core.WantAutorun) auto.IsChecked = Core.WantAutorun = false; }
                 else { Core.SetAutorun(false, dir); if (!await Task.Run(() => Core.Stop())) err = L("Не удалось остановить сцену.", "Could not stop the scene."); }
             } catch (Exception e) { err = e.Message; }
             on = Core.Running(); look(); if (err != null) Frame.Swap(state, err); busy = false; power.IsEnabled = true;
@@ -75,7 +76,8 @@ static class Program {
         // сцену могли включить или закрыть без нас
         var poll = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; poll.Tick += delegate { if (!busy && Core.Running() != on) { on = !on; look(); } }; poll.Start();
         ((Button)p.FindName("Me")).Click += delegate { Core.Browse(Core.AuthorUrl); }; ((Button)p.FindName("Proj")).Click += delegate { Core.Browse(Core.ProjectUrl); };
-        ((Button)p.FindName("Un")).Click += delegate { if (!busy) { poll.Stop(); f.Show(RemovePage(f)); } };
+        ((Button)p.FindName("Un")).Click += delegate { if (Core.Packaged) Core.Browse("ms-settings:appsfeatures"); else if (!busy) { poll.Stop(); f.Show(RemovePage(f)); } };
+        if (Core.FirstRun() && !on) { var go = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) }; go.Tick += delegate { go.Stop(); if (!on && !busy) power.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }; go.Start(); }
         f.Show(p); return f;
     }
 

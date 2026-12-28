@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <shellapi.h>
+#include <appmodel.h>
 #include <d3d11.h>
 #include <dxgi1_3.h>
 #include <oleacc.h>
@@ -47,10 +48,12 @@ static C mul(C c, C k) { return { c.r * k.r, c.g * k.g, c.b * k.b, c.a * k.a }; 
 static C mixc(C a, C b, float t) { return { mix(a.r, b.r, t), mix(a.g, b.g, t), mix(a.b, b.b, t), mix(a.a, b.a, t) }; }
 static C fade(C c, float a) { c.a *= a; return c; }
 
-static wstring Dir;
+static wstring Dir, Data;      // папка программы и папка для своих записей (в пакете из Store первая только для чтения)
+static bool packaged() { UINT32 n = 0; return GetCurrentPackageFullName(&n, nullptr) != APPMODEL_ERROR_NO_PACKAGE; }
+
 static void logf(const char* what, HRESULT hr = 0) {
     SYSTEMTIME t; GetLocalTime(&t);
-    if (FILE* f = _wfopen((Dir + L"\\winterland.log").c_str(), L"a")) {
+    if (FILE* f = _wfopen((Data + L"\\winterland.log").c_str(), L"a")) {
         fprintf(f, "%04d-%02d-%02d %02d:%02d:%02d  %s 0x%08X\n", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, what, (unsigned)hr); fclose(f);
     }
 }
@@ -693,11 +696,11 @@ static void loadWorld() {
     flakes.resize(460); for (auto& q : flakes) flakeNew(q, true); bgs = Snowman{}; bgs.bg = true; bgs.t = 99; bgs.x = 655; bgs.k = .74f; bgs.y = hillAt(2, 655) + 20;
 }
 static void save() {
-    dirty = false; if (headless) return; std::ofstream f(Dir + L"\\scene.sav"); f << "moon " << sky.ux[0] << ' ' << sky.uy[0] << "\nsun " << sky.ux[1] << ' ' << sky.uy[1] << "\n";
+    dirty = false; if (headless) return; std::ofstream f(Data + L"\\scene.sav"); f << "moon " << sky.ux[0] << ' ' << sky.uy[0] << "\nsun " << sky.ux[1] << ' ' << sky.uy[1] << "\n";
     for (auto& s : men) if (s.t >= 99) f << "man " << s.x << ' ' << s.k << "\n"; for (auto& b : balls) if (b.r >= 8) f << "ball " << b.x << ' ' << b.r << "\n"; for (size_t i = 0; i < houses.size(); i++) { float a = 0; for (auto& r : houses[i].T) for (float v : r) a += v / 50; f << "roof " << i << ' ' << a << "\n"; }
 }
 static void restore() {
-    std::ifstream f(Dir + L"\\scene.sav"); string k;
+    std::ifstream f(Data + L"\\scene.sav"); string k;
     while (f >> k) { float a, b; if (!(f >> a >> b)) break; if (k == "moon") { sky.ux[0] = a; sky.uy[0] = b; } else if (k == "sun") { sky.ux[1] = a; sky.uy[1] = b; } else if (k == "ball" && balls.size() < 7) balls.push_back({ clampf(a, 20, BW - 20), clampf(b, 8, 58), 0, 0 });
         else if (k == "man" && men.size() < 4) { Snowman s{}; s.x = clampf(a, 60, BW - 60); s.k = clampf(b, .4f, 1.1f); s.y = BH - 14; s.bg = false; s.t = 99; s.carrot = 1; s.arm[0] = s.arm[1] = s.shiver = s.blinkT = 9; men.push_back(s); }
         else if (k == "roof" && a >= 0 && a < houses.size()) for (auto& r : houses[(int)a].T) for (int i = 0; i < 25; i++) r[i] = clampf(b, 0, houses[(int)a].th) * (.9f + .2f * vnoise(i * .35f)); }
@@ -746,7 +749,8 @@ static LRESULT CALLBACK trayProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     if (m == WM_COMMAND) {
         if (LOWORD(w) == 1) ShellExecuteW(nullptr, L"open", (Dir + L"\\Winterland.exe").c_str(), nullptr, Dir.c_str(), SW_SHOWNORMAL);
-        if (LOWORD(w) == 2) { RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", L"Winterland"); if (HANDLE e = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\Winterland.Stop")) { SetEvent(e); CloseHandle(e); } }      // то же, что кнопка в программе
+        if (LOWORD(w) == 2 && packaged()) ShellExecuteW(nullptr, L"open", (Dir + L"\\Winterland.exe").c_str(), L"--off", Dir.c_str(), SW_SHOWNORMAL);      // в пакете автозапуском ведает Windows, его отключает программа
+        else if (LOWORD(w) == 2) { RegDeleteKeyValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", L"Winterland"); if (HANDLE e = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\Winterland.Stop")) { SetEvent(e); CloseHandle(e); } }      // то же, что кнопка в программе
         return 0;
     }
     if (m == WM_DESTROY) { Shell_NotifyIconW(NIM_DELETE, &d); PostQuitMessage(0); return 0; }
@@ -828,7 +832,7 @@ static int run(int argc, wchar_t** argv) {
 }
 static void restart() { wchar_t p[MAX_PATH]; GetModuleFileNameW(nullptr, p, MAX_PATH); wstring c = L"\"" + wstring(p) + L"\" --again"; STARTUPINFOW si{ sizeof si }; PROCESS_INFORMATION pi; if (CreateProcessW(p, c.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); } }
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
-    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS); CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); wchar_t p[MAX_PATH]; GetModuleFileNameW(nullptr, p, MAX_PATH); Dir = p; Dir.resize(Dir.find_last_of(L'\\'));
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS); CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); wchar_t p[MAX_PATH]; GetModuleFileNameW(nullptr, p, MAX_PATH); Dir = p; Dir.resize(Dir.find_last_of(L'\\')); Data = Dir; if (packaged()) { wchar_t a[MAX_PATH]; if (GetEnvironmentVariableW(L"LOCALAPPDATA", a, MAX_PATH)) { Data = wstring(a) + L"\\Winterland"; CreateDirectoryW(Data.c_str(), nullptr); } }
     int n; wchar_t** v = CommandLineToArgvW(GetCommandLineW(), &n); ULONGLONG born = GetTickCount64();
     try { ck(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)), "wic"); int r = run(n, v); if (again) { Sleep(1500); restart(); } return r; }
     catch (const Fatal& e) { logf(e.what, e.hr); if ((e.hr == DXGI_ERROR_DEVICE_REMOVED || e.hr == DXGI_ERROR_DEVICE_RESET || e.hr == DXGI_ERROR_DEVICE_HUNG || (wnd && !IsWindow(wnd))) && GetTickCount64() - born > 15000) { Sleep(3000); restart(); } return 2; } catch (const std::exception& e) { logf(e.what()); return 3; }
