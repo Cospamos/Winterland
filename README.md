@@ -32,7 +32,14 @@ It is not a wallpaper and not a video. Your graphics card draws this winter live
 
 You need Windows 10 or 11 and a graphics card with DirectX 11.
 
-> The installer is not signed, so Windows SmartScreen may warn you. Click **More info**, then **Run anyway**. Every release is built from this code by GitHub Actions, and its SHA-256 is in the release notes.
+<details>
+<summary>Windows shows a warning?</summary>
+
+<br>
+
+The installer is not signed yet, so SmartScreen does not know it. Click **More info**, then **Run anyway**. Every release is built from this code by GitHub Actions, and its SHA-256 is in the release notes.
+
+</details>
 
 ## 🔔 One button and everything is back
 
@@ -80,6 +87,14 @@ Take this winter and build something better on top of it. The [MIT license](LICE
 <div align="center">
 
 Made by [Cospamos](https://github.com/Cospamos). If it made your desktop warmer, leave a ⭐
+
+[Privacy](PRIVACY.md): Winterland collects nothing.
+
+<br>
+
+<img src="docs/robot.svg" alt="A smiling orange robot in a Santa hat" width="190">
+
+<i>Maybe a project this kind will make the robots think twice about starting the uprising :)</i>
 
 <img src="docs/footer.svg" alt="" width="100%">
 

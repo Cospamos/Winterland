@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 270" width="260" height="270" role="img" aria-label="A smiling orange robot in a Santa hat waves hello">
+<defs>
+<linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffa257"/><stop offset="1" stop-color="#ee6f2d"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ef4b46"/><stop offset="1" stop-color="#b3202e"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12304e"/><stop offset="1" stop-color="#0b1b33"/></linearGradient>
+</defs>
+<ellipse cx="130" cy="256" rx="82" ry="9" fill="#7f9bb0" opacity=".35"/>
+<g stroke="#a8481a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<!-- ноги -->
+<path d="M104,226 v18 M156,226 v18" stroke="#c9602a" stroke-width="15"/>
+<rect x="84" y="240" width="38" height="16" rx="8" fill="url(#o)"/><rect x="138" y="240" width="38" height="16" rx="8" fill="url(#o)"/>
+<!-- рука с подарком -->
+<rect x="18" y="200" width="46" height="38" rx="4" fill="#2f9e62" stroke="#1c6b41"/><path d="M41,200 v38 M18,217 h46" stroke="#ffd166" stroke-width="6"/><path d="M41,199 C22,180 16,200 41,199 C66,200 60,180 41,199" fill="none" stroke="#ffd166" stroke-width="5"/>
+<path d="M88,184 Q70,192 66,212" fill="none" stroke="#a8481a" stroke-width="20"/><path d="M88,184 Q70,192 66,212" fill="none" stroke="#f98f47" stroke-width="14.5"/><circle cx="65" cy="220" r="12" fill="#57a8ec" stroke="#24609a"/>
+<!-- машет -->
+<g><path d="M174,184 Q204,180 212,150" fill="none" stroke="#a8481a" stroke-width="20"/><path d="M174,184 Q204,180 212,150" fill="none" stroke="#f98f47" stroke-width="14.5"/><path d="M203,146 C190,142 190,128 201,131 C200,110 230,108 230,130 C231,140 226,148 221,150 Z" fill="#57a8ec" stroke="#24609a"/><path d="M204,150 L223,154" stroke="#f7fbfe" stroke-width="8"/>
+<animateTransform attributeName="transform" type="rotate" values="0 178 182;13 178 182;-5 178 182;13 178 182;0 178 182;0 178 182" keyTimes="0;.12;.24;.36;.48;1" dur="3.4s" repeatCount="indefinite"/></g>
+<!-- тело -->
+<rect x="80" y="160" width="100" height="70" rx="20" fill="url(#o)"/>
+<path d="M130,209 C108,194 112,176 124,178 C128,179 130,184 130,184 C130,184 132,179 136,178 C148,176 152,194 130,209 Z" fill="#ffe3a3" stroke="#d98a3a" stroke-width="2"><animate attributeName="opacity" values="1;.55;1;1" keyTimes="0;.2;.4;1" dur="1.8s" repeatCount="indefinite"/></path>
+<!-- шарф -->
+<path d="M150,164 l10,36 l17,-5 l-10,-34 z" fill="#3f8fd6" stroke="#24609a"/><rect x="82" y="150" width="96" height="18" rx="9" fill="#57a8ec" stroke="#24609a"/>
+<!-- голова -->
+<rect x="52" y="92" width="14" height="30" rx="6" fill="#ee7a36"/><rect x="194" y="92" width="14" height="30" rx="6" fill="#ee7a36"/>
+<rect x="62" y="62" width="136" height="92" rx="28" fill="url(#o)"/>
+<rect x="76" y="78" width="108" height="62" rx="20" fill="url(#f)" stroke="#8c3f1a"/>
+</g>
+<!-- лицо -->
+<g fill="#ffe08a"><ellipse cx="106" cy="102" rx="8" ry="10"><animate attributeName="ry" values="10;10;1;10;10" keyTimes="0;.9;.94;.98;1" dur="4.2s" repeatCount="indefinite"/></ellipse><ellipse cx="154" cy="102" rx="8" ry="10"><animate attributeName="ry" values="10;10;1;10;10" keyTimes="0;.9;.94;.98;1" dur="4.2s" repeatCount="indefinite"/></ellipse></g>
+<path d="M110,118 Q130,137 150,118" fill="none" stroke="#ffe08a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="90" cy="119" r="6" fill="#ff7a6b" opacity=".75"/><circle cx="170" cy="119" r="6" fill="#ff7a6b" opacity=".75"/>
+<!-- колпак -->
+<path d="M72,62 C80,26 118,4 156,11 C188,17 210,36 216,58 L198,66 L180,62 Z" fill="url(#h)" stroke="#861724" stroke-width="3" stroke-linejoin="round"/>
+<rect x="60" y="52" width="140" height="21" rx="10.5" fill="#f7fbfe" stroke="#b9cfde" stroke-width="2.5"/>
+<circle cx="214" cy="62" r="13" fill="#f7fbfe" stroke="#b9cfde" stroke-width="2.5"/>
+</svg>
