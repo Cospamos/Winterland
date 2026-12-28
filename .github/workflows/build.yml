@@ -1,0 +1,59 @@
+# Every push is built and checked. A tag like v1.0.0 also publishes a release with the ready installer.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        shell: powershell
+        run: .\build.ps1
+      - name: Check the installer
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:RUNNER_TEMP\Winterland"
+          $p = Start-Process dist\WinterlandSetup.exe "/silent /nostart /noautorun /dir=$dir" -PassThru; $null = $p.Handle
+          if (-not $p.WaitForExit(60000) -or $p.ExitCode) { throw "install: $($p.ExitCode)" }
+          foreach ($f in 'Winterland.exe', 'WinterlandScene.exe', 'assets\assets.txt') { if (-not (Test-Path "$dir\$f")) { throw "missing $f" } }
+          $p = Start-Process "$dir\Winterland.exe" '--uninstall --silent' -PassThru; $null = $p.Handle
+          if (-not $p.WaitForExit(60000) -or $p.ExitCode) { throw "uninstall: $($p.ExitCode)" }
+          Start-Sleep 5; if (Test-Path $dir) { throw 'uninstall left files' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WinterlandSetup
+          path: dist/WinterlandSetup.exe
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: WinterlandSetup
+          path: dist
+      - name: Publish release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = (Get-Item dist\WinterlandSetup.exe).VersionInfo.FileVersion -replace '\.0$'
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME, but the installer is $v" }
+          $h = (Get-FileHash dist\WinterlandSetup.exe -Algorithm SHA256).Hash
+          "Download **WinterlandSetup.exe** below and run it. No admin rights needed.`n`nSHA-256: ``$h``" | Set-Content notes.md -Encoding ascii
+          gh release create $env:GITHUB_REF_NAME dist\WinterlandSetup.exe --title "Winterland $v" --notes-file notes.md
+          if ($LASTEXITCODE) { throw 'release' }

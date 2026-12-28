@@ -1,0 +1,23 @@
+#pragma code_page(65001)
+1 ICON "..\\common\\winterland.ico"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Cospamos"
+      VALUE "FileDescription", "Winterland scene"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "ProductName", "Winterland"
+      VALUE "ProductVersion", "1.0.0"
+      VALUE "LegalCopyright", "Cospamos, https://github.com/Cospamos"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
